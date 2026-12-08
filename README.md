@@ -1,69 +1,36 @@
-# 🚔 Dashboard de Monitoramento Operacional - PRF 2025
+# Excel — controle de qualidade e análise de sinistros
 
-![Dashboard Preview](./img/dashboard-full.png)
+Planilha para conferir se a carga de dados fecha antes de interpretar um dashboard. O painel original foi preservado; um novo arquivo complementar separa entrada, cálculos, apresentação e rastreabilidade.
 
-## 📌 Sobre o Projeto
-Este projeto consiste no desenvolvimento de um **Dashboard Executivo Interativo** utilizando dados reais da Polícia Rodoviária Federal (PRF). O objetivo foi transformar dados brutos de sinistros de trânsito em informações visuais estratégicas para auxiliar na tomada de decisão e no monitoramento de rodovias.
+[Baixar o controle de qualidade](outputs/01a245a6-1868-7141-a6b8-1574541332f5/Controle-Qualidade-Datatran.xlsx) · [Dashboard original](Dashboard-Excel.xlsx)
 
-O projeto simula um cenário real de Business Intelligence, onde foi necessário realizar desde a extração e tratamento dos dados (ETL) até a construção da interface final (Front-end) no Microsoft Excel.
+![Painel real da planilha com filtros e reconciliação](outputs/01a245a6-1868-7141-a6b8-1574541332f5/controle-qualidade.png)
 
----
+## O que foi implementado
 
-## ⚙️ Tecnologias e Habilidades Aplicadas
+- Filtros por UF e intervalo de meses, com validação e bloqueio de resultados quando o intervalo é inválido.
+- SUMIFS calculados na aba Calculos; a aba Painel referencia diretamente esses resultados.
+- Gráfico nativo de linha e indicadores de ocorrências, vítimas e preenchimento de BR/coordenadas.
+- Reconciliação de linhas recebidas, aceitas e rejeitadas; conferência da soma dos agregados.
+- Aba Fonte com arquivo, cobertura e SHA-256. Abas Base e Calculos editáveis e conferíveis.
+- Pipeline Python determinístico com nove testes, CSV agregado para conferência e CI.
 
-* **Ferramenta:** Microsoft Excel (Advanced)
-* **ETL & Limpeza de Dados:** Tratamento de erros de digitação, formatação de datas e padronização de texto.
-* **Modelagem de Dados:** Criação de Tabelas Dinâmicas (Pivot Tables) interligadas.
-* **Data Visualization:** Mapas Coropléticos, Gráficos de Tendência e Análise de Pareto.
-* **UI/UX Design:** Desenvolvimento de layout "Dark Mode" com foco em contraste e legibilidade.
-* **Interatividade:** Segmentação de Dados (Slicers) para filtragem geográfica.
+## Recorte e validação
 
----
+Dados abertos da PRF, janeiro–agosto de 2025: 47.192 ocorrências, 3.974 óbitos, 54.163 pessoas feridas. Todas as linhas passaram pela validação; 110 não informam BR e permanecem nos totais. O filtro PB reconcilia 1.354 ocorrências. Fórmulas, estilo, impressão e filtros foram verificados no arquivo exportado; imagens são renderizações da planilha real. Não foi alegado teste de atualização do arquivo no Excel desktop.
 
-## 🚀 Etapas do Desenvolvimento
+```powershell
+python -m pip install pytest
+python -m pytest -q
+python scripts/build_dataset.py
+```
 
-### 1. Coleta e Tratamento de Dados (ETL)
-A base de dados original (`datatran2025.csv`) continha registros brutos com problemas de codificação e formatação.
-* **Importação:** Configuração de origem UTF-8 e delimitadores para estruturação correta das colunas.
+O script gera `data/qualidade.json` e `data/base-mensal-uf.csv`. Para atualizar a planilha, confira a carga, substitua os agregados da aba Base e atualize os números de origem, hash e cobertura na aba Fonte. O modelo aceita até 394 linhas agregadas (Base, linhas 7–400), um ano e meses 1–8; novos períodos exigem ajustar limites de validação e gráfico. Não há atualização automática nem conector Power Query neste arquivo complementar.
 
-### 2. Modelagem e Inteligência (Back-end)
-Para garantir performance e estabilidade, os cálculos foram separados do visual.
-* Criação da aba **"Calculos"** (oculta para o usuário final).
-* Utilização da técnica de **Clonagem de Tabelas Dinâmicas**: Criação de tabelas "irmãs" a partir de uma fonte única. Isso garante que o filtro de Estado atue sobre os KPIs, Gráficos e Mapas simultaneamente, sem quebrar as conexões.
-* Estruturação dos KPIs: Total de Acidentes, Vítimas Fatais e Feridos.
+## Arquitetura e limites
 
-![Aba de Cálculos](./img/aba-calculos.png)
+CSV original → validação Python → agregação mensal por UF → Base → Calculos → Painel. A reconciliação global não muda com filtros, enquanto os indicadores mudam. Razões com denominador zero mostram `n.a.`. Mortes por 100 sinistros não representa risco por exposição ao tráfego. Dados históricos, sem vínculo institucional, clientes ou resultados comerciais atribuídos.
 
-### 3. Visualização de Dados (Front-end)
-O design foi pensado para um ambiente operacional (Dark Mode), utilizando as cores institucionais da PRF (Amarelo e Azul Marinho).
+O arquivo `Dashboard-Excel.xlsx` mantém suas tabelas dinâmicas, segmentações e gráficos originais. O novo controle é complementar e usa fórmulas e gráfico nativo; não reescreve nem afirma atualizar o modelo original.
 
-* **KPIs Dinâmicos:** Cartões conectados diretamente às células de cálculo.
-* **Análise Geográfica:** Mapa do Brasil (Coroplético) destacando a densidade de acidentes por estado, utilizando uma tabela auxiliar ("ponte") para contornar limitações nativas de gráficos de mapa em tabelas dinâmicas.
-* **Top 5 Causas:** Gráfico de barras para identificar os principais motivos de sinistros (Pareto).
-* **Evolução Temporal:** Gráfico de linhas para monitoramento da tendência de acidentes ao longo da semana.
-
-### 4. Interatividade
-Implementação de um sistema de filtragem geográfica através de **Segmentação de Dados (Slicers)**.
-* O usuário pode selecionar qualquer Estado (UF) e o dashboard recalcula instantaneamente todos os indicadores, gráficos e o mapa central.
-* Customização de estilo do filtro para remover fundos e bordas, integrando os botões perfeitamente ao layout escuro.
-
-![Interatividade](./img/interatividade.png)
-
----
-
-## 💡 Resultados Obtidos
-O painel permite responder perguntas de negócio em segundos, focando na análise regional:
-* *Quais são os estados com maior índice de mortalidade?*
-* *Qual a principal causa de acidentes em uma região específica (ex: Paraíba)?*
-* *Como os acidentes se distribuem ao longo dos dias da semana naquele estado?*
-
-Este projeto demonstra a capacidade de transformar dados complexos em uma interface limpa, intuitiva e pronta para apresentações executivas.
-
----
-
-## 📞 Contato
-
-**Danilo Gabriel Evangelista Pereira**
-* https://www.linkedin.com/in/danilogep/
-* danilo.gep@gmail.com
-* https://github.com/danilogep
+Fonte: [dados abertos da PRF](https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf).
